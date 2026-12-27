@@ -91,15 +91,17 @@ print the whole error chain.
 ### 3. Format: parsing (TOML only, for now)
 
 **Tasks:**
-- `enum Format { Toml, Lua, Elisp }` with `parse(bytes) -> Result<Tree>`
+- `enum Format { Toml, Lua, Elisp }` with `language(&self) -> Language` and
+  `parse(&self, bytes: &[u8]) -> Result<Tree>`
 - find in the tree-sitter docs: `Parser::new()`,
-  `parser.set_language(&tree_sitter_toml_ng::language())?`,
+  `parser.set_language(&tree_sitter_toml_ng::LANGUAGE.into())?`,
   `parser.parse(bytes, None) -> Option<Tree>`
 - inspect by hand: `tree.root_node().to_sexp()`
-- note: `node.utf8_text(bytes)` returns `Option<&str>` (non-UTF-8 bytes)
+- note: `node.utf8_text(bytes)` returns `Result<&str, Utf8Error>` (non-UTF-8
+  bytes)
 
 **Skills:** FFI-flavored API, `&[u8]` vs `Vec<u8>`, `Node` borrowing from the
-`Tree`, Option from fallible conversion.
+`Tree`, `Option`/`Result` fallible conversion.
 
 **Done:** you can point at the integer node of a font size in a sample
 alacritty.toml by sexp alone.
@@ -109,16 +111,18 @@ alacritty.toml by sexp alone.
 
 **Tasks:**
 - locator is data: an S-expression string with an `@value` capture
-- find in docs: `Query::new(text, &lang)`, `QueryCursor::execute(...)`,
-  iterate matches, find the `@value` capture id via
-  `query.capture_name_for_id(idx)`
+- find in docs: `Query::new(&lang, text)`,
+  `cursor.matches(&query, root, bytes)` (needs `tree_sitter::StreamingIterator`
+  in scope), iterate matches with `while let Some(m) = matches.next()`,
+  find the `@value` capture id via `query.capture_index_for_name("value")` or
+  `query.capture_names()`
 - constraint = second capture (e.g. `@host`) filtered in the loop,
   NOT templated into the query text (README: constraints live outside
   the query)
 - return `node.byte_range()` of the value node; zero matches is an error
   that names key + query
 
-**Skills:** owned iterators, matching `Option<&str>`, working in `usize`
+**Skills:** streaming iterators, matching `Option<&str>`, working in `usize`
 byte ranges.
 
 **Done:** a pure function `locate(bytes, format, locator) -> byte range`
