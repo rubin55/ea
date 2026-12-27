@@ -86,7 +86,7 @@ print the whole error chain.
 `io::Error`, where `Vec<u8>` ownership goes.
 
 **Done:** both tests pass.
-**Status:** not-started
+**Status:** completed
 
 ### 3. Format: parsing (TOML only, for now)
 
